@@ -10,6 +10,7 @@ describe('App', () => {
   let page: HTMLElement;
 
   beforeEach(async () => {
+    stubDialog();
     localStorage.clear();
     await render();
   });
@@ -53,30 +54,75 @@ describe('App', () => {
 
   it('moves a dropped task to the column it was dropped in', async () => {
     await addTask('Buy milk');
-    const [todo, inProgress] = fixture.debugElement
-      .queryAll(By.directive(CdkDropList))
-      .map((element) => element.injector.get(CdkDropList));
-
-    inProgress.dropped.emit({
-      item: todo.getSortedItems()[0],
-      previousContainer: todo,
-      container: inProgress,
-      previousIndex: 0,
-      currentIndex: 0,
-      isPointerOverContainer: true,
-      distance: { x: 0, y: 0 },
-      dropPoint: { x: 0, y: 0 },
-      event: new MouseEvent('mouseup'),
-    });
-    await fixture.whenStable();
+    await drop({ from: 'todo', to: 'in-progress', index: 0 });
 
     expect(column('in-progress').textContent).toContain('Buy milk');
     expect(message()).toBe('Moved “Buy milk” to In Progress.');
   });
 
-  it('deletes a task and can undo it', async () => {
+  it('keeps hidden tasks in place when dragging in filtered results', async () => {
+    for (const name of ['Buy eggs', 'Write report', 'Buy bread', 'Buy milk']) await addTask(name);
+    await search('buy');
+    expect(taskNames()).toEqual(['Buy milk', 'Buy bread', 'Buy eggs']);
+
+    await drop({ from: 'todo', to: 'todo', index: 1 });
+    expect(taskNames()).toEqual(['Buy bread', 'Buy milk', 'Buy eggs']);
+
+    await search('');
+    expect(taskNames()).toEqual(['Buy bread', 'Write report', 'Buy milk', 'Buy eggs']);
+  });
+
+  it('filters by name and status and reports the result', async () => {
+    await addTask('Buy milk');
+    await addTask('Write report');
+    await changeStatus('completed');
+
+    await search('milk');
+    expect(taskNames()).toEqual(['Buy milk']);
+    expect(column('completed').textContent).toContain('No matching tasks.');
+    expect(page.querySelector('app-task-filters [role="status"]')?.textContent).toBe(
+      '1 of 2 tasks shown',
+    );
+
+    await search('');
+    await filterStatus('completed');
+    expect(taskNames()).toEqual(['Write report']);
+    expect(column('todo')).toBeNull();
+  });
+
+  it('clears the filters when a task is added, so the new task is visible', async () => {
+    await search('something else');
+    await filterStatus('completed');
+    await addTask('Buy milk');
+
+    expect(taskNames()).toEqual(['Buy milk']);
+    expect(page.querySelector<HTMLInputElement>('#task-search')!.value).toBe('');
+  });
+
+  it('moves focus to the board when a status change hides the task', async () => {
+    await addTask('Buy milk');
+    await filterStatus('todo');
+    await changeStatus('completed');
+
+    expect(taskNames()).toEqual([]);
+    expect(document.activeElement?.id).toBe('board-heading');
+  });
+
+  it('asks before deleting and keeps the task when cancelled', async () => {
     await addTask('Buy milk');
     await click('Delete Buy milk');
+    expect(page.querySelector('dialog')?.textContent).toContain('“Buy milk” will be removed');
+    expect(taskNames()).toEqual(['Buy milk']);
+
+    await click('Cancel');
+    expect(page.querySelector('dialog')).toBeNull();
+    expect(taskNames()).toEqual(['Buy milk']);
+  });
+
+  it('deletes a confirmed task and can undo it', async () => {
+    await addTask('Buy milk');
+    await click('Delete Buy milk');
+    await click('Delete task');
     expect(page.querySelector('app-task-card')).toBeNull();
     expect(message()).toBe('Deleted “Buy milk”.');
 
@@ -127,6 +173,54 @@ describe('App', () => {
     await fixture.whenStable();
   }
 
+  async function search(text: string): Promise<void> {
+    type(page.querySelector<HTMLInputElement>('#task-search')!, text);
+    await fixture.whenStable();
+  }
+
+  async function filterStatus(status: string): Promise<void> {
+    page.querySelector<HTMLInputElement>(`input[type="radio"][value="${status}"]`)!.click();
+    await fixture.whenStable();
+  }
+
+  /** Reports a drop of the first card in a column, as the CDK does at the end of a drag. */
+  async function drop(move: { from: string; to: string; index: number }): Promise<void> {
+    const lists = fixture.debugElement
+      .queryAll(By.directive(CdkDropList))
+      .map((element) => element.injector.get(CdkDropList));
+    const from = lists.find((list) => list.data === move.from)!;
+    const to = lists.find((list) => list.data === move.to)!;
+
+    to.dropped.emit({
+      item: from.getSortedItems()[0],
+      previousContainer: from,
+      container: to,
+      previousIndex: 0,
+      currentIndex: move.index,
+      isPointerOverContainer: true,
+      distance: { x: 0, y: 0 },
+      dropPoint: { x: 0, y: 0 },
+      event: new MouseEvent('mouseup'),
+    });
+    await fixture.whenStable();
+  }
+
+  /** jsdom does not implement modal dialogs. */
+  function stubDialog(): void {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function (returnValue = '') {
+      this.returnValue = returnValue;
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    };
+  }
+
+  function taskNames(): (string | undefined)[] {
+    return [...page.querySelectorAll('app-task-card h4')].map((name) => name.textContent?.trim());
+  }
+
   function nameInput(): HTMLInputElement {
     return page.querySelector<HTMLInputElement>('#task-name')!;
   }
@@ -140,6 +234,6 @@ describe('App', () => {
   }
 
   function message(): string | undefined {
-    return page.querySelector('[role="status"]')?.textContent?.trim();
+    return page.querySelector('app-toast [role="status"]')?.textContent?.trim();
   }
 });

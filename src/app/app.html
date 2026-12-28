@@ -16,13 +16,20 @@
 
   <main class="mt-7 grid grid-cols-1 gap-7">
     <app-task-form (create)="create($event)" />
+    <app-task-filters [(query)]="query" [(status)]="status" [summary]="summary()" />
     <app-task-board
-      [tasks]="store.tasks()"
+      [tasks]="visibleTasks()"
+      [shownStatus]="status()"
+      [searching]="searching()"
       (statusChange)="changeStatus($event)"
       (taskDrop)="drop($event)"
-      (remove)="remove($event)"
+      (remove)="taskToDelete.set($event)"
     />
   </main>
 </div>
+
+@if (taskToDelete(); as task) {
+  <app-delete-dialog [task]="task" (closed)="finishDelete(task, $event)" />
+}
 
 <app-toast />

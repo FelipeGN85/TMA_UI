@@ -11,6 +11,7 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
+import { StatusFilter } from '../filter-tasks';
 import { STATUS_STYLES } from '../status-styles';
 import { STATUS_LABELS, Task, TASK_STATUSES, TaskStatus } from '../task';
 import { TaskCard } from '../task-card/task-card';
@@ -21,8 +22,8 @@ export interface StatusChange {
 }
 
 export interface TaskDrop extends StatusChange {
-  /** Position within the column the task was dropped in. */
-  readonly index: number;
+  /** The visible task it was dropped above, or undefined at the bottom of the column. */
+  readonly nextId: string | undefined;
 }
 
 const EMPTY_MESSAGES: Record<TaskStatus, string> = {
@@ -38,18 +39,22 @@ const EMPTY_MESSAGES: Record<TaskStatus, string> = {
 })
 export class TaskBoard {
   readonly tasks = input.required<readonly Task[]>();
+  readonly shownStatus = input<StatusFilter>('all');
+  readonly searching = input(false);
   readonly statusChange = output<StatusChange>();
   readonly taskDrop = output<TaskDrop>();
   readonly remove = output<Task>();
 
   protected readonly columns = computed(() =>
-    TASK_STATUSES.map((status) => ({
-      status,
-      label: STATUS_LABELS[status],
-      styles: STATUS_STYLES[status],
-      emptyMessage: EMPTY_MESSAGES[status],
-      tasks: this.tasks().filter((task) => task.status === status),
-    })),
+    TASK_STATUSES.filter((status) => [status, 'all'].includes(this.shownStatus())).map(
+      (status) => ({
+        status,
+        label: STATUS_LABELS[status],
+        styles: STATUS_STYLES[status],
+        emptyMessage: this.searching() ? 'No matching tasks.' : EMPTY_MESSAGES[status],
+        tasks: this.tasks().filter((task) => task.status === status),
+      }),
+    ),
   );
 
   /** On touch screens a card is picked up by press and hold, so swiping still scrolls the page. */
@@ -62,11 +67,13 @@ export class TaskBoard {
   // Moving or deleting a card destroys the element that had focus. These two methods give
   // focus a sensible new place, so keyboard users are not sent back to the top of the page.
 
+  /** Falls back to the heading when a filter hides the task. */
   focusTask(id: string): void {
-    const focus = () =>
-      this.cards()
-        .find((card) => card.task().id === id)
-        ?.focusStatus();
+    const focus = () => {
+      const card = this.cards().find((card) => card.task().id === id);
+      if (card) card.focusStatus();
+      else this.focusHeading();
+    };
     afterNextRender(focus, { injector: this.injector });
   }
 
@@ -77,6 +84,10 @@ export class TaskBoard {
   protected drop(event: CdkDragDrop<TaskStatus, TaskStatus, Task>): void {
     const { item, container, previousContainer, currentIndex, previousIndex } = event;
     if (container === previousContainer && currentIndex === previousIndex) return;
-    this.taskDrop.emit({ task: item.data, status: container.data, index: currentIndex });
+
+    const task = item.data;
+    const status = container.data;
+    const others = this.tasks().filter((other) => other.status === status && other.id !== task.id);
+    this.taskDrop.emit({ task, status, nextId: others[currentIndex]?.id });
   }
 }

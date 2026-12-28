@@ -24,21 +24,29 @@ export class TaskStore {
     this.commit([task, ...this._tasks()]);
   }
 
-  /** Moves a task to a position within the given status column, by default the top. */
-  move(task: Task, status: TaskStatus, index = 0): void {
-    const others = this._tasks().filter(({ id }) => id !== task.id);
-    const next = others.filter((other) => other.status === status).at(index);
-    const position = next ? others.indexOf(next) : others.length;
-    this.commit(insert(others, { ...task, status }, position));
+  /** Changes the status and puts the task at the top of its new column. */
+  setStatus(task: Task, status: TaskStatus): void {
+    this.commit([{ ...task, status }, ...this.without(task.id)]);
+  }
+
+  /** Moves a task directly above the task with id `nextId`, or to the end without one. */
+  move(task: Task, status: TaskStatus, nextId?: string): void {
+    const others = this.without(task.id);
+    const next = others.findIndex(({ id }) => id === nextId);
+    this.commit(insert(others, { ...task, status }, next === -1 ? others.length : next));
   }
 
   remove(id: string): void {
-    this.commit(this._tasks().filter((task) => task.id !== id));
+    this.commit(this.without(id));
   }
 
   /** Puts a removed task back at the given position in the full list. */
   restore(task: Task, position: number): void {
     this.commit(insert(this._tasks(), task, position));
+  }
+
+  private without(id: string): readonly Task[] {
+    return this._tasks().filter((task) => task.id !== id);
   }
 
   private commit(tasks: readonly Task[]): void {

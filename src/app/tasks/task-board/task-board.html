@@ -1,7 +1,11 @@
 <section aria-labelledby="board-heading">
   <h2 #heading id="board-heading" tabindex="-1" class="sr-only">Your tasks</h2>
 
-  <div cdkDropListGroup class="grid gap-5 md:grid-cols-3">
+  <div
+    cdkDropListGroup
+    class="grid gap-5"
+    [class]="columns().length > 1 ? 'md:grid-cols-3' : 'max-w-2xl'"
+  >
     @for (column of columns(); track column.status) {
       <section
         class="grid rounded-3xl md:min-h-105"
