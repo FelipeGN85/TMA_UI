@@ -2,7 +2,7 @@
 @let descriptionInvalid = submitted() && form.controls.description.invalid;
 
 <form
-  class="grid items-start gap-4 rounded-3xl bg-white p-5 shadow-lifted md:grid-cols-[2fr_3fr_auto]"
+  class="grid items-start gap-x-4 gap-y-1 rounded-3xl bg-white p-5 shadow-lifted md:grid-cols-[2fr_3fr_auto] md:pb-2"
   aria-labelledby="new-task-heading"
   [formGroup]="form"
   (ngSubmit)="submit()"
@@ -22,15 +22,17 @@
       [attr.aria-invalid]="nameInvalid"
       [attr.aria-describedby]="nameInvalid ? 'task-name-error' : null"
     />
-    @if (nameInvalid) {
-      <p id="task-name-error" class="mt-1.5 animate-shake text-sm font-semibold text-danger">
-        @if (form.controls.name.hasError('maxlength')) {
-          Use {{ nameMaxLength }} characters or fewer.
-        } @else {
-          Enter a name for the task.
-        }
-      </p>
-    }
+    <div class="mt-1 h-5">
+      @if (nameInvalid) {
+        <p id="task-name-error" class="animate-shake text-sm font-semibold text-danger">
+          @if (form.controls.name.hasError('maxlength')) {
+            Use {{ nameMaxLength }} characters or fewer.
+          } @else {
+            Enter a name for the task.
+          }
+        </p>
+      }
+    </div>
   </div>
 
   <div>
@@ -46,11 +48,13 @@
       [attr.aria-invalid]="descriptionInvalid"
       [attr.aria-describedby]="descriptionInvalid ? 'task-description-error' : null"
     ></textarea>
-    @if (descriptionInvalid) {
-      <p id="task-description-error" class="mt-1.5 animate-shake text-sm font-semibold text-danger">
-        Use {{ descriptionMaxLength }} characters or fewer.
-      </p>
-    }
+    <div class="mt-1 h-5">
+      @if (descriptionInvalid) {
+        <p id="task-description-error" class="animate-shake text-sm font-semibold text-danger">
+          Use {{ descriptionMaxLength }} characters or fewer.
+        </p>
+      }
+    </div>
   </div>
 
   <button
