@@ -24,7 +24,10 @@ src/app/
     task.ts              types and status labels
     task-store.ts        state and the operations on it
     task-storage.ts      reads and writes localStorage
+    filter-tasks.ts      the search and status filter rule
     task-form/           create a task
+    task-filters/        search box and status filter
+    delete-dialog/       asks before a task is deleted
     task-progress/       how many tasks are completed
     task-board/          the three status columns, with drag and drop
     task-card/           one task
@@ -34,11 +37,13 @@ Data flows one way. `App` reads tasks from the store and passes them down; the f
 
 ## Decisions
 
-**Signals in a service for state.** The app has one list and four operations on it. A service with a private writable signal and public read-only signals gives a single source of truth without extra dependencies. NgRx would be worth its extra code with many features sharing state or complex async flows.
+**Signals in a service for state.** The app has one list and a few operations on it. A service with a private writable signal and public read-only signals gives a single source of truth without extra dependencies. NgRx would be worth its extra code with many features sharing state or complex async flows.
 
 **Storage in its own class.** `TaskStorage` is the only code that touches `localStorage`. It discards malformed data on load and reports failed writes, which the app shows as a warning. A backend would replace this class; the store would also need loading and error states, because requests are asynchronous.
 
-**Undo instead of a delete confirmation.** Deleting takes one step and is still reversible. The undo message stays until it is dismissed or replaced by the next message.
+**Filtered tasks are computed, never stored.** `App` holds the search text and status as signals and derives the visible tasks from the store. A drop is saved as "above this task" rather than as a position number, so dragging in filtered results leaves hidden tasks where they were. Adding a task clears the filters, so the new task is always visible.
+
+**Delete asks first and can be undone.** The confirmation is a native modal `<dialog>`, so the browser keeps focus inside, closes it on Escape and returns focus afterwards. Undo stays available until its message is dismissed or replaced.
 
 **Drag and drop, plus a select.** Dragging uses the Angular CDK, which handles pointer input, sorting and scrolling. Every card also has a status select, because dragging does not work with a keyboard or screen reader. On touch screens a card is picked up by press and hold, so swiping still scrolls the page.
 
@@ -49,6 +54,7 @@ Data flows one way. `App` reads tasks from the store and passes them down; the f
 ## Tests
 
 - `app.spec.ts` covers the user flows through the real DOM, store and storage.
+- `filter-tasks.spec.ts` covers the filter rule: case, spaces, and name and status combined.
 - `task-store.spec.ts`, `task-storage.spec.ts` and `notifier.spec.ts` cover rules and edge cases that are awkward to reach through the UI, such as corrupt data, failed writes and timers.
 
 ## Known limits

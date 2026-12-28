@@ -1,0 +1,38 @@
+<div role="search" aria-label="Tasks" class="flex flex-wrap items-end gap-x-6 gap-y-4">
+  <div class="w-full md:w-80">
+    <label for="task-search" class="text-sm font-semibold">Search by name</label>
+    <input
+      #search
+      id="task-search"
+      type="search"
+      class="field"
+      autocomplete="off"
+      [value]="query()"
+      (input)="query.set(search.value)"
+    />
+  </div>
+
+  <fieldset class="w-full sm:w-auto">
+    <legend class="text-sm font-semibold">Status</legend>
+    <div class="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+      @for (option of options; track option.value) {
+        <label
+          class="flex h-12 cursor-pointer items-center justify-center rounded-xl bg-white px-3.5 text-sm font-semibold transition hover:text-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
+        >
+          <input
+            type="radio"
+            name="status-filter"
+            class="sr-only"
+            [value]="option.value"
+            [checked]="option.value === status()"
+            (change)="status.set(option.value)"
+          />
+          {{ option.label }}
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <!-- Always in the DOM with a fixed height: announced by screen readers, and no layout jump. -->
+  <p role="status" class="h-5 w-full text-sm text-muted md:mb-3.5 md:w-auto">{{ summary() }}</p>
+</div>

@@ -1,0 +1,31 @@
+<dialog
+  #dialog
+  role="alertdialog"
+  aria-labelledby="delete-heading"
+  aria-describedby="delete-description"
+  class="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl bg-white p-6 text-ink shadow-dragged backdrop:bg-ink/50 open:animate-rise"
+  (close)="closed.emit(dialog.returnValue === 'delete')"
+>
+  <h2 id="delete-heading" class="text-xl font-bold">Delete this task?</h2>
+  <p id="delete-description" class="mt-2 wrap-anywhere text-muted">
+    “{{ task().name }}” will be removed from your board.
+  </p>
+
+  <!-- Cancel comes first so that it gets the initial focus. -->
+  <div class="mt-6 grid grid-cols-2 gap-3 sm:ml-auto sm:w-fit">
+    <button
+      type="button"
+      class="h-12 cursor-pointer rounded-xl bg-page px-3 font-bold transition hover:bg-ink/10 active:scale-95 sm:px-5"
+      (click)="dialog.close()"
+    >
+      Cancel
+    </button>
+    <button
+      type="button"
+      class="h-12 cursor-pointer rounded-xl bg-danger px-3 font-bold text-white transition hover:bg-[#8c1d18] active:scale-95 sm:px-5"
+      (click)="dialog.close('delete')"
+    >
+      Delete task
+    </button>
+  </div>
+</dialog>
