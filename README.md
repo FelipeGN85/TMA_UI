@@ -18,13 +18,15 @@ npm run build
 ```
 src/app/
   app.ts                 connects the components to the store, triggers notifications
+  change-animator.ts     animates cards when tasks are added, moved or deleted
   notifications/         the message shown after each action
   tasks/
     task.ts              types and status labels
     task-store.ts        state and the operations on it
     task-storage.ts      reads and writes localStorage
     task-form/           create a task
-    task-board/          the three status columns
+    task-progress/       how many tasks are completed
+    task-board/          the three status columns, with drag and drop
     task-card/           one task
 ```
 
@@ -38,9 +40,11 @@ Data flows one way. `App` reads tasks from the store and passes them down; the f
 
 **Undo instead of a delete confirmation.** Deleting takes one step and is still reversible. The undo message stays until it is dismissed or replaced by the next message.
 
-**A select instead of drag and drop.** It works the same with mouse, touch, keyboard and screen readers, and needs no library.
+**Drag and drop, plus a select.** Dragging uses the Angular CDK, which handles pointer input, sorting and scrolling. Every card also has a status select, because dragging does not work with a keyboard or screen reader. On touch screens a card is picked up by press and hold, so swiping still scrolls the page.
 
-**Keyboard focus is managed.** Moving or deleting a card removes the focused element from the page, so the board moves focus to the card's new position or to the board heading.
+**Animations from the browser.** Cards glide, appear and disappear through the View Transitions API, defined in `styles.css`. No animation library is needed. Browsers without support make the same changes instantly, and so do all browsers when the user prefers reduced motion.
+
+**Keyboard focus is managed.** Changing a status or deleting a card removes the focused element from the page, so focus moves to the card's new position or to the board heading.
 
 ## Tests
 

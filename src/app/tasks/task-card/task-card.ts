@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { STATUS_STYLES } from '../status-styles';
 import { STATUS_LABELS, Task, TASK_STATUSES, TaskStatus } from '../task';
 
 @Component({
@@ -14,6 +15,7 @@ export class TaskCard {
 
   protected readonly statuses = TASK_STATUSES;
   protected readonly labels = STATUS_LABELS;
+  protected readonly styles = STATUS_STYLES;
 
   private readonly statusSelect = viewChild.required<ElementRef<HTMLSelectElement>>('statusSelect');
 

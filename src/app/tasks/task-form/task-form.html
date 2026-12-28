@@ -2,15 +2,15 @@
 @let descriptionInvalid = submitted() && form.controls.description.invalid;
 
 <form
-  class="rounded-lg border border-stone-300 bg-white p-5"
+  class="grid items-start gap-4 rounded-3xl bg-white p-5 shadow-lifted md:grid-cols-[2fr_3fr_auto]"
   aria-labelledby="new-task-heading"
   [formGroup]="form"
   (ngSubmit)="submit()"
 >
-  <h2 id="new-task-heading" class="text-lg font-semibold">New task</h2>
+  <h2 id="new-task-heading" class="sr-only">New task</h2>
 
-  <div class="mt-4">
-    <label for="task-name" class="font-medium">Name</label>
+  <div>
+    <label for="task-name" class="text-sm font-semibold">Name</label>
     <input
       #nameInput
       id="task-name"
@@ -23,7 +23,7 @@
       [attr.aria-describedby]="nameInvalid ? 'task-name-error' : null"
     />
     @if (nameInvalid) {
-      <p id="task-name-error" class="mt-1 text-sm text-red-700">
+      <p id="task-name-error" class="mt-1.5 animate-shake text-sm font-semibold text-danger">
         @if (form.controls.name.hasError('maxlength')) {
           Use {{ nameMaxLength }} characters or fewer.
         } @else {
@@ -33,21 +33,21 @@
     }
   </div>
 
-  <div class="mt-4">
-    <label for="task-description" class="font-medium">
-      Description <span class="font-normal text-stone-600">(optional)</span>
+  <div>
+    <label for="task-description" class="text-sm font-semibold">
+      Description <span class="font-normal text-muted">(optional)</span>
     </label>
     <textarea
       #descriptionInput
       id="task-description"
-      rows="3"
-      class="field"
+      rows="1"
+      class="field field-sizing-content resize-none"
       formControlName="description"
       [attr.aria-invalid]="descriptionInvalid"
       [attr.aria-describedby]="descriptionInvalid ? 'task-description-error' : null"
     ></textarea>
     @if (descriptionInvalid) {
-      <p id="task-description-error" class="mt-1 text-sm text-red-700">
+      <p id="task-description-error" class="mt-1.5 animate-shake text-sm font-semibold text-danger">
         Use {{ descriptionMaxLength }} characters or fewer.
       </p>
     }
@@ -55,7 +55,7 @@
 
   <button
     type="submit"
-    class="mt-5 w-full cursor-pointer rounded-md bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800"
+    class="h-12 cursor-pointer rounded-xl bg-brand px-6 font-bold text-white transition hover:bg-brand-dark active:scale-95 md:mt-7.5"
   >
     Add task
   </button>
