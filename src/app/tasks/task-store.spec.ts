@@ -42,15 +42,35 @@ describe('TaskStore', () => {
   });
 
   it('changes the status of one task only', () => {
-    store.setStatus('middle', 'completed');
-    expect(store.tasks()).toEqual([newer, { ...middle, status: 'completed' }, older]);
+    store.move(middle, 'completed');
+    expect(store.tasks()).toHaveLength(3);
+    expect(store.tasks()).toEqual(
+      expect.arrayContaining([newer, older, { ...middle, status: 'completed' }]),
+    );
+  });
+
+  it.each([
+    [0, ['older', 'newer', 'middle']],
+    [1, ['newer', 'older', 'middle']],
+    [2, ['newer', 'middle', 'older']],
+  ])('moves a task to position %i in its column', (index, expected) => {
+    store.move(older, 'todo', index);
+    expect(store.tasks().map((task) => task.id)).toEqual(expected);
+  });
+
+  it('counts positions within the target column, not the whole list', () => {
+    store.move(older, 'completed');
+    store.move(newer, 'completed', 1);
+
+    const completed = store.tasks().filter((task) => task.status === 'completed');
+    expect(completed.map((task) => task.id)).toEqual(['older', 'newer']);
   });
 
   it('restores a removed task to its original position', () => {
     store.remove('middle');
     expect(store.tasks()).toEqual([newer, older]);
 
-    store.restore(middle);
+    store.restore(middle, 1);
     expect(store.tasks()).toEqual([newer, middle, older]);
   });
 

@@ -1,4 +1,6 @@
+import { CdkDropList } from '@angular/cdk/drag-drop';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { App } from './app';
 import { NAME_MAX_LENGTH } from './tasks/task-form/task-form';
 
@@ -49,9 +51,32 @@ describe('App', () => {
     expect(document.activeElement).toBe(statusSelect());
   });
 
+  it('moves a dropped task to the column it was dropped in', async () => {
+    await addTask('Buy milk');
+    const [todo, inProgress] = fixture.debugElement
+      .queryAll(By.directive(CdkDropList))
+      .map((element) => element.injector.get(CdkDropList));
+
+    inProgress.dropped.emit({
+      item: todo.getSortedItems()[0],
+      previousContainer: todo,
+      container: inProgress,
+      previousIndex: 0,
+      currentIndex: 0,
+      isPointerOverContainer: true,
+      distance: { x: 0, y: 0 },
+      dropPoint: { x: 0, y: 0 },
+      event: new MouseEvent('mouseup'),
+    });
+    await fixture.whenStable();
+
+    expect(column('in-progress').textContent).toContain('Buy milk');
+    expect(message()).toBe('Moved “Buy milk” to In Progress.');
+  });
+
   it('deletes a task and can undo it', async () => {
     await addTask('Buy milk');
-    await click('Delete');
+    await click('Delete Buy milk');
     expect(page.querySelector('app-task-card')).toBeNull();
     expect(message()).toBe('Deleted “Buy milk”.');
 
@@ -96,9 +121,9 @@ describe('App', () => {
     await fixture.whenStable();
   }
 
-  async function click(text: string): Promise<void> {
+  async function click(label: string): Promise<void> {
     const buttons = [...page.querySelectorAll('button')];
-    buttons.find((button) => button.textContent?.trim() === text)!.click();
+    buttons.find((button) => (button.ariaLabel ?? button.textContent?.trim()) === label)!.click();
     await fixture.whenStable();
   }
 

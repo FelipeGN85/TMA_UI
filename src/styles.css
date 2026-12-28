@@ -1,17 +1,132 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+
+  --color-page: #f3f6fb;
+  --color-ink: #1d2740;
+  --color-muted: #4b5670;
+  --color-border: #8a94ab;
+  --color-brand: #3d4fc4;
+  --color-brand-dark: #2c3a9a;
+  --color-danger: #b3261e;
+
+  /* One background and text colour per status. */
+  --color-todo: #e3e6fb;
+  --color-todo-ink: #333f9c;
+  --color-in-progress: #fdebc8;
+  --color-in-progress-ink: #744a00;
+  --color-completed: #d3f0e2;
+  --color-completed-ink: #14573f;
+
+  --shadow-card: 0 1px 2px rgb(29 39 64 / 0.08);
+  --shadow-lifted: 0 10px 24px rgb(29 39 64 / 0.13);
+  --shadow-dragged: 0 24px 48px rgb(29 39 64 / 0.24);
+
+  --animate-rise: rise 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-shake: shake 250ms ease 2;
+  --animate-draw: draw 420ms ease-out 120ms backwards;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(1rem);
+    }
+  }
+  @keyframes shake {
+    25% {
+      transform: translateX(-5px);
+    }
+    75% {
+      transform: translateX(5px);
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 24;
+    }
+  }
+}
+
 @layer base {
   body {
-    @apply min-h-dvh bg-stone-50 text-stone-900 antialiased;
+    @apply min-h-dvh bg-page text-ink antialiased;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-teal-700;
+    @apply outline-3 outline-offset-2 outline-brand;
   }
 }
 
 @layer components {
   .field {
-    @apply mt-1 block w-full rounded-md border border-stone-500 bg-white px-3 py-2 aria-invalid:border-red-700;
+    @apply mt-1.5 block min-h-12 w-full rounded-xl border border-border bg-white px-3.5 py-2.5 aria-invalid:border-danger;
+  }
+}
+
+/* Dragging: the CDK adds these classes while a card is on the move. */
+.task-item {
+  cursor: grab;
+  user-select: none;
+  /* The CDK blocks touch scrolling on draggable items; press and hold makes that unnecessary. */
+  touch-action: manipulation !important;
+}
+.cdk-drag-preview article {
+  rotate: 2deg;
+  box-shadow: var(--shadow-dragged);
+}
+.cdk-drag-preview .animate-draw {
+  animation: none;
+}
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+.cdk-drag-animating,
+.cdk-drop-list-dragging .task-item:not(.cdk-drag-placeholder) {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Adding, deleting and changing status: see ChangeAnimator. Only cards take part. */
+:root {
+  view-transition-name: none;
+}
+.task-item {
+  view-transition-class: task;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.task) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-new(.task):only-child {
+  animation: card-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+::view-transition-old(.task):only-child {
+  animation: card-out 170ms ease-in forwards;
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1rem) scale(0.95);
+  }
+}
+@keyframes card-out {
+  to {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .cdk-drag-preview article {
+    rotate: none;
   }
 }

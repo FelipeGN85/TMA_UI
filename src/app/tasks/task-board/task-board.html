@@ -1,35 +1,51 @@
 <section aria-labelledby="board-heading">
   <h2 #heading id="board-heading" tabindex="-1" class="sr-only">Your tasks</h2>
 
-  <div class="grid gap-6 md:grid-cols-3">
+  <div cdkDropListGroup class="grid gap-5 md:grid-cols-3">
     @for (column of columns(); track column.status) {
-      <section [attr.aria-labelledby]="'column-' + column.status">
+      <section
+        class="grid rounded-3xl md:min-h-105"
+        [class]="column.styles"
+        [attr.aria-labelledby]="'column-' + column.status"
+      >
+        <!-- The heading and list share one grid cell, so the list fills the whole column and a
+             card can be dropped anywhere in it, even when it is empty. -->
         <h3
           [id]="'column-' + column.status"
-          class="flex items-baseline justify-between border-b-2 border-stone-300 pb-2 font-semibold"
+          class="pointer-events-none z-1 col-start-1 row-start-1 flex items-center justify-between self-start px-6 pt-5 text-[1.0625rem] font-bold"
         >
           {{ column.label }}
-          <span class="text-sm font-normal text-stone-600">
+          <span class="min-w-8 rounded-full bg-white py-1 text-center text-sm">
             {{ column.tasks.length }}<span class="sr-only"> tasks</span>
           </span>
         </h3>
 
-        @if (column.tasks.length) {
-          <!-- Safari drops list semantics from unstyled lists unless the role is explicit. -->
-          <ul role="list" class="mt-3 space-y-3">
-            @for (task of column.tasks; track task.id) {
-              <li>
-                <app-task-card
-                  [task]="task"
-                  (statusChange)="move(task, $event)"
-                  (remove)="delete(task)"
-                />
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="mt-3 text-sm text-stone-600">No tasks here.</p>
-        }
+        <!-- Safari drops list semantics from unstyled lists unless the role is explicit. -->
+        <ul
+          cdkDropList
+          role="list"
+          class="col-start-1 row-start-1 min-w-0 px-4 pt-16 pb-4"
+          [cdkDropListData]="column.status"
+          (cdkDropListDropped)="drop($event)"
+        >
+          @for (task of column.tasks; track task.id) {
+            <li
+              cdkDrag
+              class="task-item pb-3"
+              [cdkDragData]="task"
+              [cdkDragStartDelay]="dragDelay"
+              [style.view-transition-name]="'task-' + task.id"
+            >
+              <app-task-card
+                [task]="task"
+                (statusChange)="statusChange.emit({ task, status: $event })"
+                (remove)="remove.emit(task)"
+              />
+            </li>
+          } @empty {
+            <li class="px-3 py-6 text-center text-[0.9375rem]">{{ column.emptyMessage }}</li>
+          }
+        </ul>
       </section>
     }
   </div>
