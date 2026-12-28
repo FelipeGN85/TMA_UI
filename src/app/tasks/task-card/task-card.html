@@ -40,12 +40,15 @@
   </p>
 
   <div class="mt-2.5 flex items-center justify-between gap-3">
+    <!-- Presses stop here, so using the menu never starts dragging the card. -->
     <select
       #statusSelect
-      class="h-11 min-w-0 cursor-pointer rounded-xl px-2.5 text-sm font-semibold"
+      class="status-select h-11 w-32 cursor-pointer rounded-xl px-3 text-sm font-semibold"
       [class]="styles[task().status]"
       [attr.aria-label]="'Status of ' + task().name"
       (change)="changeStatus()"
+      (mousedown)="$event.stopPropagation()"
+      (touchstart)="$event.stopPropagation()"
     >
       @for (status of statuses; track status) {
         <option [value]="status" [selected]="status === task().status">{{ labels[status] }}</option>
