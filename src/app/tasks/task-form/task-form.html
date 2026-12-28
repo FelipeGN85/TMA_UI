@@ -1,0 +1,62 @@
+@let nameInvalid = submitted() && form.controls.name.invalid;
+@let descriptionInvalid = submitted() && form.controls.description.invalid;
+
+<form
+  class="rounded-lg border border-stone-300 bg-white p-5"
+  aria-labelledby="new-task-heading"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+>
+  <h2 id="new-task-heading" class="text-lg font-semibold">New task</h2>
+
+  <div class="mt-4">
+    <label for="task-name" class="font-medium">Name</label>
+    <input
+      #nameInput
+      id="task-name"
+      type="text"
+      class="field"
+      autocomplete="off"
+      formControlName="name"
+      aria-required="true"
+      [attr.aria-invalid]="nameInvalid"
+      [attr.aria-describedby]="nameInvalid ? 'task-name-error' : null"
+    />
+    @if (nameInvalid) {
+      <p id="task-name-error" class="mt-1 text-sm text-red-700">
+        @if (form.controls.name.hasError('maxlength')) {
+          Use {{ nameMaxLength }} characters or fewer.
+        } @else {
+          Enter a name for the task.
+        }
+      </p>
+    }
+  </div>
+
+  <div class="mt-4">
+    <label for="task-description" class="font-medium">
+      Description <span class="font-normal text-stone-600">(optional)</span>
+    </label>
+    <textarea
+      #descriptionInput
+      id="task-description"
+      rows="3"
+      class="field"
+      formControlName="description"
+      [attr.aria-invalid]="descriptionInvalid"
+      [attr.aria-describedby]="descriptionInvalid ? 'task-description-error' : null"
+    ></textarea>
+    @if (descriptionInvalid) {
+      <p id="task-description-error" class="mt-1 text-sm text-red-700">
+        Use {{ descriptionMaxLength }} characters or fewer.
+      </p>
+    }
+  </div>
+
+  <button
+    type="submit"
+    class="mt-5 w-full cursor-pointer rounded-md bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800"
+  >
+    Add task
+  </button>
+</form>

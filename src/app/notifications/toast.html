@@ -1,0 +1,29 @@
+<div class="pointer-events-none fixed inset-x-4 bottom-4 flex justify-center">
+  <div
+    class="pointer-events-auto flex max-w-md items-center gap-4 rounded-md bg-stone-900 text-white shadow-lg"
+    [class.px-4]="notifier.current()"
+    [class.py-3]="notifier.current()"
+  >
+    <!-- Always in the DOM: screen readers only announce changes to an existing live region. -->
+    <p role="status" class="min-w-0 wrap-anywhere">{{ notifier.current()?.message }}</p>
+
+    @if (notifier.current(); as notification) {
+      @if (notification.undo; as undo) {
+        <button
+          type="button"
+          class="cursor-pointer font-semibold text-teal-300 underline underline-offset-4 focus-visible:outline-white"
+          (click)="undo()"
+        >
+          Undo
+        </button>
+      }
+      <button
+        type="button"
+        class="cursor-pointer text-stone-300 hover:text-white focus-visible:outline-white"
+        (click)="notifier.dismiss()"
+      >
+        Dismiss
+      </button>
+    }
+  </div>
+</div>
